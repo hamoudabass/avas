@@ -66,6 +66,7 @@
       "*.log",
       "test.cjs",
       "demo.cjs",
+      "trial.cjs",
       "*serviceAccount*",
       "*.pem",
       ".env*"

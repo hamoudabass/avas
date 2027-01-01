@@ -4,6 +4,26 @@ La connexion ouvre directement l’espace correspondant au compte. Le site dans 
 
 **Attention** — GitHub Pages ne sert que les fichiers statiques. Le navigateur doit atteindre le service privé sur la même origine au chemin `/api/avas`. Ouvrir le HTML seul ne suffit pas. Le fichier historique [demo.html](demo.html) contient une ancienne simulation indépendante.
 
+## Essai sur les comptes Firebase existants
+
+Ce mode utilise les comptes et profils réels de **ecocollect26**. Il ne crée aucun utilisateur. Les opérations de test restent dans `avasV2/essai-…` et les visites provisoires utilisent une file distincte sur cet appareil. Ne saisir que des données fictives. Ne pas utiliser de véritables sommes ni diffuser les reçus. Les journaux de connexion Firebase restent réels.
+
+Depuis la racine du dépôt sur un environnement de confiance autorisé pour Firebase Admin, avec Node 22 et les identifiants par défaut Google disponibles, lancer les commandes suivantes.
+
+```sh
+npm ci --prefix functions --ignore-scripts
+node functions/trial.cjs
+```
+
+Le serveur vérifie les profils actifs, leur correspondance avec Authentication et la présence des trois rôles. Il écoute sur 127.0.0.1:8081. En local ouvrir http://127.0.0.1:8081, ou utiliser l’aperçu Web du port 8081 dans Cloud Shell. Vérifier la bannière ESSAI et conserver le code affiché dans le terminal. Utiliser la même instance pour les trois rôles.
+
+1. Administration — ouvrir une campagne à 500 FDJ fictifs.
+2. Collecteur — sur la carte, choisir G0001 du secteur A. Créer un foyer fictif, enregistrer 500 FDJ et soumettre la caisse.
+3. Comptable — comparer le reçu au bordereau et saisir 500 FDJ. Vérifier la validation et l’écart nul.
+4. Administration — vérifier le rapport, le journal et l’absence d’opérations de test dans le registre du pilote.
+
+Pour reprendre un essai, ajouter son identifiant complet à la commande node. Pour le bilan seul, ajouter ensuite `--bilan`. Un nouveau démarrage sans identifiant ouvre un nouvel essai. L’arrêt du serveur ne supprime rien. Le nettoyage doit cibler exclusivement le document d’essai identifié et ses sous-collections, après vérification. Ne jamais supprimer `avasV2/ali` ou les comptes Authentication.
+
 ## Essai local des trois espaces
 
 Utiliser Node 22, Java 21, la CLI Firebase et un accès Internet pour télécharger les modules, les émulateurs et le SDK Auth. Depuis la racine du dépôt, sur un ordinateur de test, exécuter les commandes suivantes.

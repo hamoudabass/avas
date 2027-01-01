@@ -11,7 +11,11 @@ const {
   check,
 } = require('./domain')
 initializeApp({ projectId: process.env.GCLOUD_PROJECT || 'ecocollect26' })
-const root = getFirestore().doc('avasV2/ali')
+const pilot = getFirestore().doc('avasV2/ali')
+const trial = process.env.AVAS_TRIAL
+if (trial !== undefined && !/^essai-[a-f0-9]{16}$/.test(trial))
+  throw Error('Identifiant d’essai non valide')
+const root = trial ? getFirestore().doc('avasV2/' + trial) : pilot
 const auth = getAuth()
 const defaults = ['A', 'B', 'C', 'D'].map((id) => ({
   id,
@@ -21,9 +25,11 @@ const defaults = ['A', 'B', 'C', 'D'].map((id) => ({
 let cache
 async function execute(uid, a) {
   check(a && typeof a.op === 'string')
-  const ref = root.collection('users').doc(uid)
+  const ref = pilot.collection('users').doc(uid)
   const current = (await ref.get()).data()
   check(current?.active === true, 'Profil AVAS absent ou suspendu')
+  if (trial)
+    check(a.op !== 'user', 'Les comptes sont en lecture seule pendant le test')
   const read = a.op === 'read'
   if (!read)
     check(/^[a-f0-9-]{36}$/.test(a.request), 'Identifiant de requête incorrect')
@@ -46,6 +52,11 @@ async function execute(uid, a) {
   const output = await getFirestore().runTransaction(async (t) => {
     // Le document racine sérialise les opérations concurrentes du pilote.
     const version = await t.get(root)
+    if (trial)
+      check(
+        version.data()?.scope === 'essai-ecocollect-v1',
+        'Dossier de test absent',
+      )
     const rev = version.data()?.version || 0
     // La console peut suspendre un compte, même entre deux révisions.
     const state = initial()
@@ -54,7 +65,7 @@ async function execute(uid, a) {
         state[k] = cache.state[k].slice()
         continue
       }
-      const snapshot = await t.get(root.collection(k))
+      const snapshot = await t.get((k === 'users' ? pilot : root).collection(k))
       state[k] = snapshot.docs.map((d) => ({ ...d.data(), id: d.id }))
     }
     for (const z of defaults)
@@ -71,8 +82,13 @@ async function execute(uid, a) {
         const change = apply(state, uid, a)
         result = change.result
         changed = true
-        t.set(root, { version: (version.data()?.version || 0) + 1 })
+        t.set(
+          root,
+          { version: (version.data()?.version || 0) + 1 },
+          { merge: true },
+        )
         for (const { k, next, old } of change.changes) {
+          if (trial) check(k !== 'users')
           const r = root.collection(k).doc(next.id)
           if (old) t.set(r, next)
           else t.create(r, next)
