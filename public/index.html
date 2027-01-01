@@ -1,51 +1,107 @@
 <!doctype html>
-<html lang="fr"><head>
-<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
-<meta name="theme-color" content="#104a40"><meta name="referrer" content="no-referrer">
-<title>EcoCollect · AVAS | Ali-Sabieh</title>
-<link rel="icon" href="icon.svg"><link rel="manifest" href="app.webmanifest"><link rel="stylesheet" href="main.css">
-<script type="module" src="main.js"></script></head>
-<body>
-<header><a class="brand" href="./"><img width="38" height="38" src="icon.svg" alt="">EcoCollect</a>
-<span class="agency">AVAS &nbsp; / &nbsp; Ali-Sabieh</span>
-<button id="account">Connexion</button></header>
-<main>
-<section id="home">
-<div class="hero"><div><b class="tag">Projet pilote &nbsp; · &nbsp; Quartier Ali</b>
-<h1>La collecte,<br>maison par maison.</h1>
-<p>Repérez un foyer sur la carte, enregistrez sa cotisation et retrouvez son dossier à la prochaine tournée.</p>
-<button id="start">Accéder à mon espace &nbsp; →</button> <a href="#plan" id="explore">Voir la carte</a></div>
-<figure><img src="https://www.lanation.dj/wp-content/uploads/2024/10/Ali-Sabieh-Remise-de-materiel-de-ramassage-de-detritus-menagers-aux-representants-des-comites-des-differents-quartiers-3-1024x576.jpg" alt="Remise de matériel à Ali-Sabieh" id="photo">
-<figcaption><a href="https://www.lanation.dj/ali-sabieh-remise-de-materiel-de-ramassage-de-detritus-menagers-aux-representants-des-comites-des-differents-quartiers/" target="_blank" rel="noopener">Remise de matériel · La Nation, 2024 ↗</a></figcaption></figure></div>
-<div class="cards"><article><b>01 &nbsp; Collecteurs</b><p>Localisation GPS, inscription des foyers et reçus avec code QR.</p></article><article><b>02 &nbsp; Administration</b><p>Suivi des agents, encaissements du jour et contrôle de caisse.</p></article><article><b>03 &nbsp; Territoire</b><p>Quartier Ali en priorité. Château d’eau sera intégré dans une seconde phase.</p></article></div>
-</section>
-<section id="login" hidden><form id="auth" class="panel narrow">
-<b class="tag">Accès réservé · AVAS</b><h2>Connexion</h2>
-<label>Adresse e-mail<input type="email" autocomplete="username" id="email" required></label>
-<label>Mot de passe<input type="password" autocomplete="current-password" id="password" required></label>
-<p id="setup"></p><button id="enter">Se connecter</button> <a href="./">Retour</a>
-</form></section>
-<section id="agent" hidden><b class="tag" id="who"></b><h2>Ma tournée</h2>
-<form id="lookup" class="row"><input id="code" placeholder="Code du foyer" aria-label="Code du foyer" maxlength="16" required><button>Retrouver</button><button type="button" class="light" id="scan">Scanner le QR</button></form>
-<video id="video" playsinline muted hidden></video></section>
-<section id="plan"><div class="row"><h2>Quartier Ali</h2><button id="gps">◎ Me situer</button><button id="minus" class="light" aria-label="Réduire">−</button><button id="plus" class="light" aria-label="Agrandir">+</button><button id="reset" class="light">Vue entière</button></div>
-<p id="hint">Touchez un bâtiment pour le sélectionner. Faites glisser la carte pour vous déplacer.</p>
-<svg id="map" aria-label="Plan des bâtiments du quartier Ali"><g id="buildings"></g><circle id="accuracy" r="0"/><circle id="dot" r="0"/></svg>
-<small>Nord en haut · Contours indicatifs · <a href="https://sites.research.google/gr/open-buildings/">Google Open Buildings v3</a> · <a href="https://opendatacommons.org/licenses/odbl/1-0/">ODbL 1.0</a></small>
-<p id="selected" aria-live="polite"></p></section>
-<section id="house" hidden class="panel"><h2 id="ref"></h2><div id="choices" class="row"></div>
-<form id="payment" hidden><div class="cards">
-<label>Responsable du foyer<input id="person" required maxlength="80" autocomplete="off"></label>
-<label>Mois de cotisation<input type="month" id="month" required pattern="[0-9]{4}-[0-9]{2}"></label>
-<label>Montant reçu (FDJ)<input id="amount" type="number" inputmode="numeric" required min="1" max="1000000" step="1"></label></div>
-<p>Un seul paiement par foyer et par mois. Vérifiez le montant avant validation.</p>
-<button id="save">Vérifier et enregistrer</button></form></section>
-<section id="receipt" class="panel narrow" hidden><b class="tag">AVAS · Quartier Ali</b><h2>Reçu de cotisation</h2><p id="details"></p><div id="label"><b>EcoCollect · AVAS</b><canvas id="qr"></canvas><strong id="identifier"></strong></div><p><button id="print">Imprimer</button> <button class="light" id="next">Suivant</button></p></section>
-<section id="admin" hidden><b class="tag">Administration · Quartier Ali</b><h2>Journal des encaissements</h2>
-<form class="row" id="report"><label>Du<input id="from" type="date" required></label><label>Au<input id="to" type="date" required></label><button>Actualiser</button></form>
-<div id="results" hidden><label>Collecteur<select id="filter"></select></label><p id="printAgent"></p><div id="totals" class="cards"></div>
-<label>Espèces remises (FDJ)<input id="cash" type="number" min="0" step="1" inputmode="numeric"></label><p id="gap"></p><button id="summary">Imprimer le bilan anonyme</button>
-<div class="scroll"><table><thead><tr><th>Date locale</th><th>Agent</th><th>Bâtiment · coordonnées estimées</th><th>Foyer</th><th>Mois</th><th>FDJ</th></tr></thead><tbody id="rows"></tbody></table></div></div></section>
-<p role="alert" id="error" hidden></p>
-<footer>Agence de la voirie d’Ali-Sabieh &nbsp; · &nbsp; <a href="https://www.lanation.dj/ali-sabieh-lagence-de-la-voirie-dali-sabieh-signe-une-convention-de-collaboration-avec-lassociation-des-jeunes-du-quartier-chateau-deau/">AVAS et AJCD ↗</a> &nbsp; · &nbsp; <a href="https://www.lanation.dj/ali-sabieh-rencontre-avec-les-comites-de-quartier-dali-sabieh-sur-le-theme-de-la-gestion-des-dechets/">Comités de quartier ↗</a></footer>
-</main></body></html>
+<html lang="fr">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <meta name="theme-color" content="#104a40" />
+    <title>EcoCollect · AVAS</title>
+    <link rel="manifest" href="app.webmanifest" />
+    <link rel="icon" href="icon.svg" />
+    <link rel="stylesheet" href="main.css" />
+    <script type="module" src="main.js"></script>
+  </head>
+  <body>
+    <header>
+      <div class="brand">
+        <img src="icon.svg" width="40" alt="" />EcoCollect
+      </div>
+      <span id="online"></span><button id="install" hidden>Installer</button
+      ><button id="logout" hidden>Déconnexion</button>
+    </header>
+    <main>
+      <section id="login">
+        <div class="intro">
+          <b class="tag">AVAS · Ali-Sabieh</b>
+          <h1>Quartier Ali</h1>
+          <p>Campagnes de collecte</p>
+          <div id="pattern"></div>
+          <small>Plan indicatif · Google Open Buildings v3 · ODbL 1.0</small>
+        </div>
+        <form class="panel" id="auth" method="post">
+          <h2>Connexion</h2>
+          <p>Utilisez votre compte professionnel AVAS.</p>
+          <label
+            >Adresse e-mail<input
+              id="email"
+              required
+              type="email"
+              autocomplete="username"
+          /></label>
+          <label
+            >Mot de passe<input
+              id="password"
+              type="password"
+              autocomplete="current-password"
+              required
+          /></label>
+          <div class="row">
+            <button type="button" class="light" id="reveal">Afficher</button
+            ><button type="button" class="link" id="forgot">
+              Mot de passe oublié ?
+            </button>
+          </div>
+          <button id="enter">Se connecter →</button
+          ><small>EcoCollect 2.0 · Accès réservé</small>
+        </form>
+      </section>
+      <section id="workspace" hidden>
+        <div class="row">
+          <b class="tag" id="who"></b
+          ><select id="period" aria-label="Campagne"></select
+          ><button id="reload" class="light">Actualiser</button>
+        </div>
+        <nav id="nav"></nav>
+        <div id="pending"></div>
+        <div id="page"></div>
+        <section id="plan" hidden>
+          <div class="row">
+            <h2>Quartier Ali</h2>
+            <button id="gps">◎ Me situer</button
+            ><button id="minus" class="light" aria-label="Réduire">−</button
+            ><button id="plus" class="light" aria-label="Agrandir">+</button
+            ><button id="reset" class="light">Vue entière</button>
+          </div>
+          <p id="hint">
+            Touchez un bâtiment pour le sélectionner. Faites glisser la carte
+            pour vous déplacer.
+          </p>
+          <svg id="map" aria-label="Plan des bâtiments du quartier Ali">
+            <g id="buildings"></g>
+            <circle id="accuracy" r="0" />
+            <circle id="dot" r="0" />
+          </svg>
+          <small
+            >Nord en haut · Contours indicatifs ·
+            <a href="https://sites.research.google/gr/open-buildings/"
+              >Google Open Buildings v3</a
+            >
+            ·
+            <a href="https://opendatacommons.org/licenses/odbl/1-0/"
+              >ODbL 1.0</a
+            ></small
+          >
+          <p id="selected" aria-live="polite"></p>
+        </section>
+        <div id="houses"></div>
+      </section>
+      <dialog id="modal">
+        <button class="light close" aria-label="Fermer" data-action="close">
+          ×
+        </button>
+        <div id="content"></div>
+        <p id="alert" role="alert"></p>
+      </dialog>
+      <p role="alert" id="error" hidden></p>
+    </main>
+  </body>
+</html>

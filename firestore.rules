@@ -1,43 +1,8 @@
 rules_version = '2';
 service cloud.firestore {
- match /databases/{database}/documents {
-  function profile() {
-   return get(/databases/$(database)/documents/users/$(request.auth.uid)).data;
+  match /databases/{database}/documents {
+    // Espace V2 privé. Seul le service de confiance utilise le SDK Admin.
+    match /avasV2/{path=**} { allow read, write: if false; }
+    match /{path=**} { allow read, write: if false; }
   }
-  function role(r) {
-   return request.auth != null && profile().active == true && profile().role == r;
-  }
-  function staff() { return role('agent') || role('admin'); }
-  function validHouse(h) { return h is string && h.matches('[0-9A-F]{16}'); }
-  function validMonth(m) { return m is string && m.matches('20[0-9]{2}-(0[1-9]|1[012])'); }
-  match /users/{id} {
-   allow get: if request.auth != null && request.auth.uid == id;
-  }
-  match /homes/{id} {
-   allow get: if staff();
-   allow list: if role('admin') || (role('agent') && request.query.limit <= 20);
-   allow create: if role('agent') && validHouse(id) && validHome(request.resource.data,id);
-   function validHome(d,h) {
-    let receipt = h + '_' + d.firstMonth;
-    return d.keys().hasOnly(['building','name','agent','created','firstMonth'])
-     && d.agent == request.auth.uid && d.created == request.time
-     && d.name is string && d.name.size() <= 80 && d.name.size() > 0
-     && d.building.matches('G(000[1-9]|00[1-9][0-9]|0[1-9][0-9]{2}|1[0-2][0-9]{2}|13[0-3][0-9]|134[0-6])')
-     && validMonth(d.firstMonth)
-     && getAfter(/databases/$(database)/documents/payments/$(receipt)).data.agent == request.auth.uid;
-   }
-  }
-  match /payments/{id} {
-   allow get: if staff();
-   allow list: if role('admin');
-   allow create: if role('agent') && validPayment(request.resource.data,id);
-   function validPayment(d,key) {
-    return d.keys().hasOnly(['home','building','month','amount','agent','agentName','created'])
-     && d.agent == request.auth.uid && d.agentName == profile().name && d.created == request.time
-     && validHouse(d.home) && validMonth(d.month) && key == d.home + '_' + d.month
-     && d.amount is int && d.amount > 0 && d.amount <= 1000000
-     && getAfter(/databases/$(database)/documents/homes/$(d.home)).data.building == d.building;
-   }
-  }
- }
 }
